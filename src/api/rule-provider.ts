@@ -1,4 +1,5 @@
 import { getURLAndInit } from 'src/misc/request-helper';
+import { YacdBackendGeneralError } from 'src/misc/errors';
 import { ClashAPIConfig } from 'src/types';
 
 import { query, QueryCtx } from './fetch';
@@ -34,8 +35,19 @@ function normalizeAPIResponse(data: RuleProviderAPIData) {
 }
 
 export async function fetchRuleProviders(ctx: QueryCtx) {
-  const data = (await query(ctx)) || { providers: {} };
-  return normalizeAPIResponse(data);
+  try {
+    const data = (await query(ctx)) || { providers: {} };
+    return normalizeAPIResponse(data);
+  } catch (err) {
+    if (
+      err instanceof YacdBackendGeneralError &&
+      err.ctx.endpoint === '/providers/rules' &&
+      err.ctx.response.status === 404
+    ) {
+      return normalizeAPIResponse({ providers: {} });
+    }
+    throw err;
+  }
 }
 
 export async function refreshRuleProviderByName({
